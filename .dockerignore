@@ -1,0 +1,41 @@
+# Go编译产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+vendor/
+
+# 排除本地go.sum，在容器内生成
+go.sum
+
+# 日志文件
+logs/
+*.log
+
+# 编辑器和IDE文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git文件
+.git/
+.gitignore
+.gitattributes
+
+# Docker相关
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# 配置文件（本地覆盖）
+config/config.local.yaml
+
+# 系统文件
+.DS_Store
+Thumbs.db
