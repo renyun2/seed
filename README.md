@@ -11,7 +11,8 @@
 │       └── main.go              # 入口：依赖注入 + 优雅关机
 ├── config/
 │   ├── config.go                # 配置结构体 + Viper 加载器
-│   └── config.yaml              # 默认配置文件
+│   ├── config.yaml              # 默认配置文件
+│   └── config.docker.yaml       # Docker 环境配置文件
 ├── internal/                    # 业务代码（不对外暴露）
 │   ├── handler/                 # HTTP 处理层（薄层，仅参数绑定 + 调用 service）
 │   │   ├── health.go            # /healthz  /readyz 探针
@@ -44,6 +45,8 @@
 │       └── response.go          # 统一 JSON 响应信封
 ├── router/
 │   └── router.go                # 路由注册 + 全局中间件
+├── Dockerfile                   # 应用镜像构建文件
+├── docker-compose.yml           # 完整服务编排配置
 ├── Makefile
 └── go.mod
 ```
@@ -59,6 +62,36 @@
 | Redis | 7.x |
 | Apache Kafka | 3.x |
 | Apache Doris | 2.0.x |
+| Docker | 20.10+ |
+| Docker Compose | 2.0+ |
+
+### 方式一：Docker Compose 部署（推荐）
+
+使用 Docker Compose 一键启动所有服务（应用 + MySQL + Redis + Kafka + Doris）：
+
+```bash
+# 1. 克隆项目后，直接启动所有服务
+docker-compose up -d
+
+# 2. 查看服务状态
+docker-compose ps
+
+# 3. 查看应用日志
+docker-compose logs -f app
+
+# 4. 停止所有服务
+docker-compose down
+
+# 5. 停止并删除数据卷（清空数据）
+docker-compose down -v
+```
+
+服务启动后访问：
+- 应用 API: http://localhost:8080
+- Kafka UI: http://localhost:8081
+- Doris FE: http://localhost:8030
+
+**注意**：首次启动时，Doris 需要较长时间初始化（约 60-90 秒），应用会自动等待依赖服务就绪后才启动。
 
 ### 方式二：本地运行
 
@@ -559,6 +592,65 @@ _ = consumer.Subscribe(bgCtx, "user-events",
   }
 }
 ```
+
+## Docker 常用命令
+
+```bash
+# 构建并启动所有服务
+docker-compose up -d
+
+# 只构建应用镜像
+docker-compose build app
+
+# 查看服务日志
+docker-compose logs -f app
+docker-compose logs -f mysql
+docker-compose logs -f kafka
+
+# 进入容器内部
+docker-compose exec app sh
+docker-compose exec mysql mysql -uroot -prootpassword
+
+# 重启单个服务
+docker-compose restart app
+
+# 停止所有服务
+docker-compose down
+
+# 停止并删除所有数据卷（彻底清空数据）
+docker-compose down -v
+
+# 查看资源占用
+docker-compose stats
+```
+
+### Docker 服务说明
+
+| 服务 | 容器名 | 端口 | 说明 |
+|------|--------|------|------|
+| app | gin-boilerplate-app | 8080 | Go 应用服务 |
+| mysql | gin-boilerplate-mysql | 3306 | MySQL 8.0 |
+| redis | gin-boilerplate-redis | 6379 | Redis 7.x |
+| zookeeper | gin-boilerplate-zookeeper | 2181 | Zookeeper |
+| kafka | gin-boilerplate-kafka | 9092, 29092 | Kafka 3.x |
+| kafka-ui | gin-boilerplate-kafka-ui | 8081 | Kafka 管理界面 |
+| doris-fe | gin-boilerplate-doris-fe | 8030, 9030 | Doris FE |
+| doris-be | gin-boilerplate-doris-be | 8040 | Doris BE |
+
+### Docker 环境配置
+
+Docker 环境使用 `config/config.docker.yaml` 配置文件，已预配置好各服务的连接信息：
+- MySQL: `root:rootpassword@tcp(mysql:3306)/mydb`
+- Redis: `redis:6379`
+- Kafka: `kafka:29092`
+- Doris: `doris-fe:9030`
+
+### 构建注意事项
+
+- 应用镜像使用多阶段构建，最终镜像基于 Alpine Linux，体积小巧
+- `go.sum` 文件不在本地生成，而是在 Docker 构建过程中通过 `go mod tidy` 自动生成
+- 应用以非 root 用户运行，增强安全性
+- 包含健康检查机制，确保服务可用性
 
 ## 常用命令
 
