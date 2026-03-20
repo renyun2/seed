@@ -11,7 +11,8 @@
 │       └── main.go              # 入口：依赖注入 + 优雅关机
 ├── config/
 │   ├── config.go                # 配置结构体 + Viper 加载器
-│   └── config.yaml              # 默认配置文件
+│   ├── config.yaml              # 默认配置文件
+│   └── config.docker.yaml       # Docker 环境配置文件
 ├── internal/                    # 业务代码（不对外暴露）
 │   ├── handler/                 # HTTP 处理层（薄层，仅参数绑定 + 调用 service）
 │   │   ├── health.go            # /healthz  /readyz 探针
@@ -44,6 +45,15 @@
 │       └── response.go          # 统一 JSON 响应信封
 ├── router/
 │   └── router.go                # 路由注册 + 全局中间件
+├── docker/
+│   ├── mysql/
+│   │   └── init/
+│   │       └── 01-init.sql      # MySQL 初始化脚本
+│   └── doris/
+│       └── init.sql             # Doris 初始化脚本
+├── Dockerfile                   # Docker 镜像构建文件
+├── docker-compose.yaml          # Docker Compose 编排文件
+├── .dockerignore                # Docker 构建忽略文件
 ├── Makefile
 └── go.mod
 ```
@@ -59,6 +69,108 @@
 | Redis | 7.x |
 | Apache Kafka | 3.x |
 | Apache Doris | 2.0.x |
+
+### 方式一：Docker Compose 部署（推荐）
+
+使用 Docker Compose 一键启动所有服务（MySQL、Redis、Kafka、Doris、应用）。
+
+#### 前置要求
+
+- Docker Desktop 或 Docker Engine 20.10+
+- Docker Compose V2
+
+#### 启动步骤
+
+```bash
+# 1. 克隆项目
+git clone <repository-url>
+cd gin-boilerplate
+
+# 2. 使用 Docker 配置文件启动所有服务
+docker compose up -d
+
+# 3. 查看服务状态
+docker compose ps
+
+# 4. 查看应用日志
+docker compose logs -f app
+```
+
+#### 服务端口映射
+
+| 服务 | 容器端口 | 宿主机端口 | 说明 |
+|------|----------|------------|------|
+| app | 8080 | 8080 | Go 应用 |
+| mysql | 3306 | 3306 | MySQL 8.0 |
+| redis | 6379 | 6379 | Redis 7 |
+| kafka | 9092 | 9092 | Kafka 3.7 |
+| zookeeper | 2181 | 2181 | Zookeeper |
+| doris-fe | 8030/9030 | 8030/9030 | Doris Frontend |
+| doris-be | 8040/9050 | 8040/9050 | Doris Backend |
+
+#### 常用命令
+
+```bash
+# 启动所有服务
+docker compose up -d
+
+# 停止所有服务
+docker compose down
+
+# 停止并删除数据卷（清空数据）
+docker compose down -v
+
+# 重新构建应用镜像
+docker compose build app
+
+# 查看服务日志
+docker compose logs -f [service_name]
+
+# 进入应用容器
+docker compose exec app sh
+
+# 进入 MySQL 容器
+docker compose exec mysql mysql -uroot -ppassword mydb
+```
+
+#### 初始化 Doris
+
+Doris 启动后需要手动添加 BE 节点：
+
+```bash
+# 进入 Doris FE 容器
+docker compose exec doris-fe mysql -uroot -P9030 -h127.0.0.1
+
+# 添加 BE 节点
+ALTER SYSTEM ADD BACKEND "doris-be:9050";
+
+# 查看节点状态（Status 应为 true）
+SHOW BACKENDS;
+
+# 创建数据库
+CREATE DATABASE IF NOT EXISTS mydb;
+```
+
+#### 配置文件说明
+
+Docker 环境使用 `config/config.docker.yaml`，其中服务地址使用容器名称：
+
+```yaml
+mysql:
+  dsn: "root:password@tcp(mysql:3306)/mydb?..."
+
+redis:
+  addr: "redis:6379"
+
+kafka:
+  brokers:
+    - "kafka:9092"
+
+doris:
+  host: "doris-fe"
+```
+
+---
 
 ### 方式二：本地运行
 
