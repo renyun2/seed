@@ -60,6 +60,66 @@
 | Apache Kafka | 3.x |
 | Apache Doris | 2.0.x |
 
+### 方式一：Docker 运行（推荐）
+
+使用 Docker Compose 一键启动所有服务（MySQL、Redis、Kafka、Doris + 应用）：
+
+```bash
+# 1. 构建并启动所有服务
+docker-compose up -d
+
+# 2. 查看服务状态
+docker-compose ps
+
+# 3. 查看应用日志
+docker-compose logs -f app
+
+# 4. 停止服务
+docker-compose down
+
+# 停止并删除数据卷（清除所有数据）
+# docker-compose down -v
+```
+
+服务启动后，访问：`http://localhost:8080`
+
+> **注意**：
+> - 首次启动需等待所有服务健康检查通过（约 1-2 分钟）
+> - Doris 服务启动较慢，需耐心等待
+> - 默认配置已适配 Docker 网络，无需修改 config.yaml
+
+#### Docker 常用命令
+
+```bash
+# 单独重启应用服务（修改代码后）
+docker-compose restart app
+
+# 重新构建应用镜像
+docker-compose build app
+
+# 进入 MySQL 容器
+docker exec -it gin-mysql mysql -uroot -ppassword
+
+# 进入 Redis 容器
+docker exec -it gin-redis redis-cli
+
+# 查看 Kafka 主题
+docker exec -it gin-kafka kafka-topics --list --bootstrap-server localhost:9092
+```
+
+#### Doris 初始化
+
+首次启动需要在 Doris 中创建数据库：
+
+```bash
+# 进入 Doris FE 容器
+docker exec -it gin-doris-fe mysql -uroot -P9030 -h127.0.0.1
+
+# 在 MySQL 客户端中执行（注意：Doris 语法与 MySQL 略有不同）
+CREATE DATABASE IF NOT EXISTS mydb;
+EXIT;
+```
+
 ### 方式二：本地运行
 
 ```bash

@@ -22,7 +22,7 @@ log:
     compress: true
 
 mysql:
-  dsn: "root:password@tcp(localhost:3306)/mydb?charset=utf8mb4&parseTime=True&loc=Local"
+  dsn: "root:password@tcp(mysql:3306)/mydb?charset=utf8mb4&parseTime=True&loc=Local"
   max_open_conns: 100
   max_idle_conns: 10
   conn_max_lifetime: 3600  # seconds
@@ -41,7 +41,7 @@ doris:
   conn_max_lifetime: 3600
 
 redis:
-  addr: "localhost:6379"
+  addr: "redis:6379"
   password: ""
   db: 0
   pool_size: 10
@@ -51,7 +51,7 @@ redis:
 
 kafka:
   brokers:
-    - "localhost:9092"
+    - "kafka:9092"
   producer:
     topic: "default-topic"
     batch_size: 100
